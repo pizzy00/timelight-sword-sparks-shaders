@@ -1,0 +1,95 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    TimeLight Sword Sparks Shaders 1.0.0: native Vulkan HDR analytic shader sword-clash sparks,
+    realistic forged-steel & electric blue-white flashes, carbon-steel micro-forks, ground ricochets,
+    dynamic 3D lights, and live WebGUI control for MeitouClient 0.24.x / 0.25.x / 0.26.x.
+    GPL-3.0-or-later.
+
+    Build:   dotnet build -c Release -p:GameDir=<folder that holds MeitouClient.dll>
+    Output:  out\TimeLightSwordSparksShaders\
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <!-- Assembly named Meitou.Tests for InternalsVisibleTo friend access to MeitouClient internal rendering types.
+         Each code mod loads into its own AssemblyLoadContext in MeitouClient. -->
+    <AssemblyName>Meitou.Tests</AssemblyName>
+    <RootNamespace>TimeLightSparks</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>TimeLight Sword Sparks Shaders</Product>
+    <AssemblyTitle>TimeLight Sword Sparks Shaders</AssemblyTitle>
+    <Description>High-detail Vulkan HDR analytic shader sword clash sparks, dynamic 3D lights, and live WebGUI for Kenshi on MeitouClient</Description>
+    <Company>TimeLight contributors</Company>
+    <Copyright>Copyright (C) 2026 TimeLight contributors. GPL-3.0-or-later.</Copyright>
+    <LangVersion>13</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <Deterministic>true</Deterministic>
+    <DebugType>embedded</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=/_/TimeLightSwordSparksShaders</PathMap>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildThisFileDirectory)..\timelight-tessa-mountain\refs</GameDir>
+    <PackageDir Condition="'$(PackageDir)' == ''">$(MSBuildThisFileDirectory)out\TimeLightSwordSparksShaders</PackageDir>
+    <GameFolder>$([MSBuild]::EnsureTrailingSlash('$(GameDir)'))</GameFolder>
+    <ModFolder>$([MSBuild]::EnsureTrailingSlash('$(PackageDir)'))</ModFolder>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="out\**;checks\**;refs\**;webgui\**;deploy\**;release\**" />
+    <None Remove="out\**;checks\**;refs\**;webgui\**;deploy\**;release\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Private.CoreLib"><HintPath>$(GameFolder)System.Private.CoreLib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Runtime"><HintPath>$(GameFolder)System.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="netstandard"><HintPath>$(GameFolder)netstandard.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Collections"><HintPath>$(GameFolder)System.Collections.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Collections.Concurrent"><HintPath>$(GameFolder)System.Collections.Concurrent.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Linq"><HintPath>$(GameFolder)System.Linq.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Console"><HintPath>$(GameFolder)System.Console.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Memory"><HintPath>$(GameFolder)System.Memory.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Numerics.Vectors"><HintPath>$(GameFolder)System.Numerics.Vectors.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Reflection.Emit.ILGeneration"><HintPath>$(GameFolder)System.Reflection.Emit.ILGeneration.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Reflection.Emit.Lightweight"><HintPath>$(GameFolder)System.Reflection.Emit.Lightweight.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Reflection.Primitives"><HintPath>$(GameFolder)System.Reflection.Primitives.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Runtime.InteropServices"><HintPath>$(GameFolder)System.Runtime.InteropServices.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Runtime.Loader"><HintPath>$(GameFolder)System.Runtime.Loader.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Threading"><HintPath>$(GameFolder)System.Threading.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Text.Json"><HintPath>$(GameFolder)System.Text.Json.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Text.RegularExpressions"><HintPath>$(GameFolder)System.Text.RegularExpressions.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.ObjectModel"><HintPath>$(GameFolder)System.ObjectModel.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Runtime.Intrinsics"><HintPath>$(GameFolder)System.Runtime.Intrinsics.dll</HintPath><Private>false</Private></Reference>
+
+    <Reference Include="0Harmony"><HintPath>$(GameFolder)0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="MeitouClient"><HintPath>$(GameFolder)MeitouClient.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Meitou.Core"><HintPath>$(GameFolder)Meitou.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Meitou.Data"><HintPath>$(GameFolder)Meitou.Data.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Meitou.Simulation"><HintPath>$(GameFolder)Meitou.Simulation.dll</HintPath><Private>false</Private></Reference>
+
+    <Reference Include="Silk.NET.Core"><HintPath>$(GameFolder)Silk.NET.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Silk.NET.Maths"><HintPath>$(GameFolder)Silk.NET.Maths.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Silk.NET.Input.Common"><HintPath>$(GameFolder)Silk.NET.Input.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Silk.NET.Windowing.Common"><HintPath>$(GameFolder)Silk.NET.Windowing.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Silk.NET.Vulkan"><HintPath>$(GameFolder)Silk.NET.Vulkan.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <Target Name="CheckGameFolder" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(GameFolder)MeitouClient.dll')" Text="No MeitouClient.dll in '$(GameFolder)'. Build with -p:GameDir=&lt;folder holding MeitouClient.dll&gt;." />
+  </Target>
+
+  <Target Name="PackageMod" AfterTargets="Build">
+    <MakeDir Directories="$(ModFolder)" />
+    <Copy SourceFiles="$(TargetPath);$(MSBuildThisFileDirectory)package\meitou.json;$(MSBuildThisFileDirectory)package\TimeLightSwordSparksShaders.mod" DestinationFolder="$(ModFolder)" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)README.txt;$(MSBuildThisFileDirectory)CHANGELOG.md;$(MSBuildThisFileDirectory)LICENSE" DestinationFolder="$(ModFolder)" Condition="Exists('$(MSBuildThisFileDirectory)README.txt') And Exists('$(MSBuildThisFileDirectory)LICENSE')" />
+    <MakeDir Directories="$(ModFolder)webgui" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)webgui\sparks_webgui.py;$(MSBuildThisFileDirectory)webgui\index.html" DestinationFolder="$(ModFolder)webgui" />
+    <Message Importance="high" Text="TimeLight Sword Sparks Shaders mod folder: $(ModFolder)" />
+  </Target>
+</Project>

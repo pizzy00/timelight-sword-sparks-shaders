@@ -1,0 +1,15 @@
+bin/
+obj/
+out/
+release/
+refs/
+checks/bin/
+checks/obj/
+*.user
+*.suo
+*.log
+__pycache__/
+timelight-sparks.json
+timelight_sparks_*.json
+TimeLightSparks.csproj
+deploy/

@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TimeLight Sword Sparks Shaders | HDR Control Deck</title>
+<style>
+  :root {
+    --bg: #070a10;
+    --panel: #0e141f;
+    --panel-2: #131b29;
+    --border: #203049;
+    --border-bright: #3366aa;
+    --text: #e6f0ff;
+    --muted: #8aa0c2;
+    --accent: #38a8ff;
+    --accent-hot: #9ee0ff;
+    --warn: #ff9c38;
+    --ok: #36e08b;
+    --danger: #ff4d5a;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: radial-gradient(circle at 20% 0%, #0d1729 0%, var(--bg) 55%);
+    color: var(--text); font-family: var(--sans); font-size: 14px;
+    overflow-x: hidden;
+  }
+  .app {
+    max-width: 1580px; margin: 0 auto; padding: 14px 18px 28px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 12px 16px;
+    background: linear-gradient(135deg, rgba(16, 26, 44, 0.95), rgba(10, 15, 24, 0.95));
+    border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-orb {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: radial-gradient(circle at 45% 45%, #ffffff 0%, #8cd6ff 28%, #1e74ff 64%, rgba(16,40,90,0) 100%);
+    box-shadow: 0 0 22px rgba(56, 168, 255, 0.85);
+    flex-shrink: 0;
+  }
+  .brand h1 { margin: 0; font-size: 17px; letter-spacing: 0.4px; font-weight: 700; }
+  .brand .sub { font-size: 12px; color: var(--muted); }
+  .telemetry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 999px;
+    background: rgba(15, 24, 38, 0.9); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
+  }
+  .pill strong { color: var(--text); font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+  .dot.live { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  .dot.off { background: var(--danger); }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  button {
+    font-family: var(--sans); font-weight: 600; font-size: 13px;
+    border-radius: 8px; padding: 8px 13px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+    transition: transform 0.08s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  button:hover { border-color: var(--accent); background: #19263a; }
+  button:active { transform: translateY(1px); }
+  .btn-primary {
+    background: linear-gradient(135deg, #1668e0, #2ea8ff);
+    border-color: #66c7ff; color: #04101f;
+    box-shadow: 0 0 16px rgba(46, 168, 255, 0.35);
+  }
+  .btn-primary:hover { background: linear-gradient(135deg, #257bff, #57beff); color: #020810; }
+  .btn-fire {
+    background: linear-gradient(135deg, #0d2b4e, #164b84);
+    border-color: #3da8ff; color: #dff2ff;
+  }
+  .btn-fire:hover { box-shadow: 0 0 16px rgba(56, 168, 255, 0.45); }
+  .btn-save { border-color: #2b8a5a; color: #9cf5c5; }
+  .btn-save:hover { background: #123325; border-color: var(--ok); }
+  .btn-nudge { padding: 6px 11px; font-size: 12px; font-family: var(--mono); }
+
+  /* Quick Tone Bar */
+  .tone-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 10px 14px; border-radius: 10px;
+    background: linear-gradient(90deg, rgba(16, 30, 50, 0.92), rgba(12, 20, 32, 0.92));
+    border: 1px solid rgba(56, 168, 255, 0.35);
+  }
+  .tone-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .tone-label { font-size: 12.5px; font-weight: 700; color: var(--accent-hot); letter-spacing: 0.3px; }
+  .tone-sub { font-size: 11.5px; color: var(--muted); }
+  .tone-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  /* Presets strip */
+  .presets {
+    display: grid; grid-template-columns: repeat(7, minmax(125px, 1fr)); gap: 8px;
+  }
+  @media (max-width: 1200px) { .presets { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 680px) { .presets { grid-template-columns: repeat(2, 1fr); } }
+  .preset-card {
+    text-align: left; padding: 9px 11px; border-radius: 10px;
+    background: var(--panel); border: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .preset-card .p-title { font-weight: 700; font-size: 12.5px; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .preset-card .p-desc { font-size: 11px; color: var(--muted); line-height: 1.28; font-weight: 400; }
+  .preset-card .swatch { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .preset-card.active {
+    border-color: var(--accent);
+    background: linear-gradient(145deg, rgba(28, 72, 130, 0.38), rgba(14, 20, 31, 0.95));
+    box-shadow: 0 0 18px rgba(56, 168, 255, 0.25);
+  }
+
+  .main-grid {
+    display: grid; grid-template-columns: minmax(440px, 1.15fr) minmax(420px, 1fr);
+    gap: 14px; align-items: start;
+  }
+  @media (max-width: 1080px) { .main-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 10px 14px;
+    background: rgba(18, 27, 42, 0.8); border-bottom: 1px solid var(--border);
+  }
+  .card-head h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.9px; color: var(--accent-hot); }
+
+  .stage-wrap {
+    position: relative; width: 100%; aspect-ratio: 16 / 10;
+    background: #04060a; cursor: crosshair; user-select: none;
+  }
+  #previewCanvas { width: 100%; height: 100%; display: block; }
+  .stage-hint {
+    position: absolute; left: 12px; bottom: 10px;
+    padding: 5px 10px; border-radius: 6px;
+    background: rgba(5, 9, 16, 0.72); border: 1px solid rgba(70, 120, 190, 0.35);
+    font-size: 11px; color: var(--muted); pointer-events: none;
+  }
+  .stage-badge {
+    position: absolute; right: 12px; top: 10px;
+    padding: 4px 9px; border-radius: 6px;
+    background: rgba(5, 9, 16, 0.78); border: 1px solid rgba(56, 168, 255, 0.45);
+    font-family: var(--mono); font-size: 11px; color: var(--accent-hot); pointer-events: none;
+  }
+  .stage-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border);
+    background: rgba(10, 15, 24, 0.7);
+  }
+  .toggle-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--text); cursor: pointer;
+    padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--panel-2);
+  }
+  .toggle-chip input { accent-color: var(--accent); cursor: pointer; }
+
+  .tabs {
+    display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 10px;
+    background: rgba(12, 18, 30, 0.9); border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    padding: 6px 11px; font-size: 12px; border-radius: 7px;
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+  }
+  .tab-btn.active {
+    background: rgba(56, 168, 255, 0.16); border-color: var(--accent); color: var(--accent-hot);
+  }
+  .tab-panel { display: none; padding: 14px; flex-direction: column; gap: 10px; max-height: 610px; overflow-y: auto; }
+  .tab-panel.active { display: flex; }
+
+  .ctrl-row {
+    display: grid; grid-template-columns: 190px 1fr 66px; gap: 10px; align-items: center;
+    padding: 6px 8px; border-radius: 8px; background: rgba(18, 26, 40, 0.55);
+    border: 1px solid rgba(35, 52, 80, 0.55);
+  }
+  .ctrl-row label { font-size: 12px; font-weight: 600; color: var(--text); }
+  .ctrl-row .hint { display: block; font-size: 10.5px; font-weight: 400; color: var(--muted); margin-top: 1px; }
+  .ctrl-row input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .ctrl-row .val { font-family: var(--mono); font-size: 12px; text-align: right; color: var(--accent-hot); }
+
+  .check-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-radius: 8px; background: rgba(18, 26, 40, 0.55);
+    border: 1px solid rgba(35, 52, 80, 0.55);
+  }
+  .check-row label { font-size: 12.5px; font-weight: 600; }
+  .check-row .hint { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+  .switch { width: 42px; height: 22px; accent-color: var(--accent); cursor: pointer; }
+
+  .color-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .color-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 11px; border-radius: 8px; background: rgba(18, 26, 40, 0.65);
+    border: 1px solid rgba(35, 52, 80, 0.65);
+  }
+  .color-card input[type="color"] {
+    width: 40px; height: 30px; border: 1px solid var(--border); border-radius: 6px;
+    background: transparent; cursor: pointer; padding: 0;
+  }
+  .color-meta { display: flex; flex-direction: column; gap: 2px; }
+  .color-meta strong { font-size: 12px; }
+  .color-meta span { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  .toast {
+    position: fixed; right: 18px; bottom: 18px; z-index: 99;
+    padding: 10px 15px; border-radius: 9px;
+    background: rgba(12, 24, 42, 0.96); border: 1px solid var(--accent);
+    color: var(--accent-hot); font-size: 13px; font-weight: 600;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+    opacity: 0; transform: translateY(10px); transition: all 0.2s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-orb"></div>
+      <div>
+        <h1>TimeLight Sword Sparks Shaders</h1>
+        <div class="sub">Vulkan HDR Analytic Shaders + Dynamic 3D Point Lights + Live WebGUI</div>
+      </div>
+    </div>
+
+    <div class="telemetry">
+      <div class="pill"><span class="dot" id="connDot"></span><strong id="connText">Connecting</strong></div>
+      <div class="pill">FPS <strong id="statFps">0.0</strong></div>
+      <div class="pill">Clashes <strong id="statClashes">0</strong></div>
+      <div class="pill">Active <strong id="statActive">0</strong></div>
+      <div class="pill">Lights <strong id="statLights">0</strong></div>
+      <div class="pill">GPU <strong id="statMs">0.00ms</strong></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" onclick="triggerGame('test')">Fire Clash In-Game</button>
+      <button class="btn-fire" onclick="triggerGame('duel')">5-Hit Duel In-Game</button>
+      <button class="btn-fire" onclick="triggerGame('robot')">Robot Arc</button>
+      <button class="btn-save" onclick="savePersistent()">Save Default</button>
+    </div>
+  </div>
+
+  <!-- Quick Master Tone Bar (scales live parameters immediately!) -->
+  <div class="tone-bar">
+    <div class="tone-left">
+      <div>
+        <div class="tone-label">Quick Combat Intensity Nudge (Instant Live)</div>
+        <div class="tone-sub">Scale flash glow, flare size, spark count, and 3D light together without losing the electric blue-white detail</div>
+      </div>
+    </div>
+    <div class="tone-controls">
+      <button class="btn-nudge" onclick="nudgeIntensity(0.75)">-25% Subtler</button>
+      <button class="btn-nudge" onclick="nudgeIntensity(0.88)">-12% Softer</button>
+      <button class="btn-nudge" onclick="nudgeIntensity(1.15)">+15% Punchier</button>
+      <button class="btn-nudge" onclick="nudgeIntensity(1.30)">+30% Louder</button>
+      <button class="btn-nudge" style="border-color:#2b8a5a;color:#9cf5c5;" onclick="applyPreset('combat_balanced', true)">Reset Natural Steel</button>
+    </div>
+  </div>
+
+  <!-- Presets -->
+  <div class="presets" id="presetStrip">
+    <button class="preset-card" data-preset="combat_balanced" onclick="applyPreset('combat_balanced')">
+      <div class="p-title"><span class="swatch" style="background:#ffc652;box-shadow:0 0 8px #ffb438"></span>Natural Steel</div>
+      <div class="p-desc">Dialed-back real steel sparks: white-hot, gold, amber, ember + clean fights</div>
+    </button>
+    <button class="preset-card" data-preset="tactical_crisp" onclick="applyPreset('tactical_crisp')">
+      <div class="p-title"><span class="swatch" style="background:#ffe0a0"></span>Subtle Steel</div>
+      <div class="p-desc">Ultra-light crisp steel glints & 18 sparks for huge squad brawls</div>
+    </button>
+    <button class="preset-card" data-preset="forged_steel" onclick="applyPreset('forged_steel')">
+      <div class="p-title"><span class="swatch" style="background:#ff8828;box-shadow:0 0 8px #ff7718"></span>Hot Forge Steel</div>
+      <div class="p-desc">Richer carbon-steel shower: white-gold, molten orange, heavy forks</div>
+    </button>
+    <button class="preset-card" data-preset="electric_katana" onclick="applyPreset('electric_katana')">
+      <div class="p-title"><span class="swatch" style="background:#58b8ff;box-shadow:0 0 8px #38a8ff"></span>Electric Katana</div>
+      <div class="p-desc">Blue-white corona with warm gold cooling tails</div>
+    </button>
+    <button class="preset-card" data-preset="arc_plasma_blue" onclick="applyPreset('arc_plasma_blue')">
+      <div class="p-title"><span class="swatch" style="background:#1a75ff;box-shadow:0 0 8px #1a75ff"></span>Arc Plasma Blue</div>
+      <div class="p-desc">High-voltage sapphire/cyan flash & strong blue 3D light</div>
+    </button>
+    <button class="preset-card" data-preset="meitou_overdrive" onclick="applyPreset('meitou_overdrive')">
+      <div class="p-title"><span class="swatch" style="background:#9ee0ff;box-shadow:0 0 10px #9ee0ff"></span>Meitou Overdrive</div>
+      <div class="p-desc">Full cinema spectacle: big bloom, 160 streaks, wide flare</div>
+    </button>
+    <button class="preset-card" data-preset="vanilla_compare" onclick="applyPreset('vanilla_compare')">
+      <div class="p-title"><span class="swatch" style="background:#886644"></span>Vanilla Compare</div>
+      <div class="p-desc">Disables mod to A/B against Kenshi's old 8-bit square blocks</div>
+    </button>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="main-grid">
+    <!-- Left: Interactive Real-Time HDR Shader Stage -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Interactive Real-Time Shader Preview (60 FPS)</h2>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button style="padding:5px 10px;font-size:12px;" onclick="previewClashCenter()">Clash Now</button>
+          <button style="padding:5px 10px;font-size:12px;" onclick="previewDuel()">Preview Duel</button>
+        </div>
+      </div>
+      <div class="stage-wrap" id="stageWrap">
+        <canvas id="previewCanvas"></canvas>
+        <div class="stage-badge" id="stageBadge">HDR SHADER MODE</div>
+        <div class="stage-hint">Click anywhere on the stage (or press Space) to clash swords live</div>
+      </div>
+      <div class="stage-toolbar">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <label class="toggle-chip"><input type="checkbox" id="chkAutoDuel" checked /> Auto-Duel Preview</label>
+          <label class="toggle-chip"><input type="checkbox" id="chkCompareOld" /> Compare Old 8-Bit Blocks</label>
+          <label class="toggle-chip"><input type="checkbox" id="chkNightStage" checked /> Night Backdrop</label>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <label class="toggle-chip"><input type="checkbox" id="masterOn" onchange="setBool('On', this.checked)" /> Mod Active</label>
+          <label class="toggle-chip"><input type="checkbox" id="replaceVanilla" onchange="setBool('ReplaceVanillaSparks', this.checked)" /> Replace 8-Bit Vanilla</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Precision Shader & Physics Controls -->
+    <div class="card">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('flash', this)">Flash & Optical Shader</button>
+        <button class="tab-btn" onclick="switchTab('streaks', this)">Spark Streaks & Physics</button>
+        <button class="tab-btn" onclick="switchTab('colors', this)">Colors & Palette</button>
+        <button class="tab-btn" onclick="switchTab('light', this)">3D Dynamic Light</button>
+        <button class="tab-btn" onclick="switchTab('triggers', this)">Combat & Crowd Limits</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-flash"></div>
+      <div class="tab-panel" id="tab-streaks"></div>
+      <div class="tab-panel" id="tab-colors"><div class="color-grid" id="colorGrid"></div></div>
+      <div class="tab-panel" id="tab-light"></div>
+      <div class="tab-panel" id="tab-triggers"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let cfg = {
+  On: true, Preset: "combat_balanced", ReplaceVanillaSparks: true, GlobalScale: 1.0,
+  FlashIntensity: 11.5, FlashSize: 4.4, FlashDurationMs: 72.0,
+  StarRays: 6.0, StarSharpness: 1.55, AnamorphicStreak: 0.72,
+  ShockRingStrength: 0.35, ChromaticFringe: 0.28, CoronaFilaments: 0.55,
+  SparkCount: 48, SparkHdrGain: 9.5, StreakLength: 1.10, StreakThickness: 0.11,
+  MinPixelWidth: 1.25, SparkSpeed: 84.0, Gravity: 145.0, AirDrag: 2.9,
+  Turbulence: 18.0, LifetimeMs: 320.0, Scintillation: 0.65, CarbonForkChance: 0.26,
+  GroundBounce: true, BounceElasticity: 0.45, EmberRatio: 0.18,
+  FlashCoreHex: "#F4FBFF", FlashHaloHex: "#2B8CFF",
+  StreakHeadHex: "#E8F6FF", StreakMidHex: "#58B8FF",
+  StreakTailHex: "#FFB44C", EmberHex: "#FF5A18",
+  DynamicLightOn: true, LightBrightness: 3.6, LightRadius: 72.0,
+  LightDecayMs: 90.0, LightColorHex: "#78C2FF",
+  TriggerOnBlock: true, TriggerOnArmorHit: true, TriggerOnRobotHit: true,
+  ArmorMinAbsorb: 18.0, HeavyScale: 1.28, NightBoost: 1.18,
+  ClashCooldownMs: 65.0, MaxActiveFlashes: 6
+};
+
+const SLIDERS = {
+  flash: [
+    ["FlashIntensity", "Flash HDR Brightness", "Peak optical flash driving Meitou Bloom", 0, 50, 0.5, "x"],
+    ["FlashSize", "Flash Radius", "World-space radius of electric arc flare", 1.0, 20.0, 0.2, "u"],
+    ["FlashDurationMs", "Flash Duration", "Shutter speed of clash flash", 25, 280, 5, "ms"],
+    ["StarRays", "Diffraction Starburst Rays", "Optical lens glare ray count (0 = off)", 0, 14, 1, ""],
+    ["StarSharpness", "Starburst Needle Sharpness", "Higher = thinner, tighter spikes", 0.3, 3.0, 0.05, ""],
+    ["AnamorphicStreak", "Anamorphic Blade Flare", "Horizontal/slash cinema lens streak", 0, 3.0, 0.05, "x"],
+    ["ShockRingStrength", "Ionized Shock Ring", "Fast-expanding blue plasma ripple", 0, 2.0, 0.05, ""],
+    ["CoronaFilaments", "Plasma Corona Filaments", "High-frequency radial arc detail", 0, 2.0, 0.05, ""],
+    ["ChromaticFringe", "Optical Chromatic Fringe", "Subtle RGB dispersion at halo edge", 0, 1.5, 0.05, ""]
+  ],
+  streaks: [
+    ["SparkCount", "Sparks Per Clash", "High-detail ballistic streaks + embers", 8, 220, 2, ""],
+    ["SparkHdrGain", "Spark HDR Radiance", "Streak emissive glow into HDR Bloom", 1, 32, 0.5, "x"],
+    ["StreakLength", "Velocity Streak Stretch", "Motion-blur length of flying sparks", 0.3, 3.0, 0.05, "x"],
+    ["StreakThickness", "Streak Core Thickness", "Razor-thin steel needles vs heavy arcs", 0.04, 0.50, 0.01, "u"],
+    ["MinPixelWidth", "Distant AA Pixel Floor", "Keeps far sparks crisp without aliasing", 0.6, 3.0, 0.05, "px"],
+    ["SparkSpeed", "Launch Velocity", "Initial ejection speed from clash", 25, 220, 2, ""],
+    ["Gravity", "Gravity Pull", "Downward arc weight on hot metal", 20, 320, 5, ""],
+    ["AirDrag", "Aerodynamic Drag", "Deceleration of fine sparks in air", 0.2, 7.0, 0.1, ""],
+    ["Turbulence", "3D Curl Air Turbulence", "Organic air flutter & shimmer", 0, 80, 1, ""],
+    ["LifetimeMs", "Mean Spark Lifetime", "How long sparks burn before cooling", 100, 1200, 10, "ms"],
+    ["Scintillation", "Steel Sizzle Flicker", "High-freq oxidation twinkle", 0, 1.5, 0.05, ""],
+    ["CarbonForkChance", "Carbon Micro-Forks", "Chance sparks branch mid-flight like steel", 0, 0.85, 0.02, ""],
+    ["BounceElasticity", "Ground Ricochet Bounce", "Energy kept when sparks hit terrain", 0.1, 0.85, 0.02, ""],
+    ["EmberRatio", "Glowing Cinder Ratio", "Fraction of slower lingering hot flecks", 0, 0.65, 0.02, ""]
+  ],
+  light: [
+    ["LightBrightness", "3D Point Light Strength", "Real PBR light cast on fighters & armor", 0, 20, 0.25, "x"],
+    ["LightRadius", "3D Light Reach", "World radius illuminated (10 = 1m)", 20, 240, 5, "u"],
+    ["LightDecayMs", "3D Light Strobe Decay", "How fast the flash light fades out", 35, 360, 5, "ms"]
+  ],
+  triggers: [
+    ["GlobalScale", "Overall Intensity Scale", "Master multiplier (v1.1+ live scale)", 0.25, 1.75, 0.05, "x"],
+    ["ClashCooldownMs", "Brawl Flash Cooldown", "Throttles overlapping flashes in huge group fights", 0, 250, 5, "ms"],
+    ["MaxActiveFlashes", "Max Overlapping Flashes", "Caps concurrent flashes during massive raids", 1, 20, 1, ""],
+    ["ArmorMinAbsorb", "Min Armor Absorb", "Only heavy armor clangs spark above this threshold", 2, 50, 1, ""],
+    ["HeavyScale", "Heavy / Crit Scale", "Extra pop on heavy blows & parries", 0.7, 2.2, 0.05, "x"],
+    ["NightBoost", "Night HDR Boost", "Extra flash & light punch at night", 0.8, 2.0, 0.05, "x"]
+  ]
+};
+
+const CHECKS = {
+  streaks: [
+    ["GroundBounce", "True Terrain Ground Bounce", "Sparks ricochet & skitter off Kenshi ground height"]
+  ],
+  light: [
+    ["DynamicLightOn", "Enable Real 3D Dynamic Point Light", "Injects live WorldLight into Meitou's PBR lighting grid"]
+  ],
+  triggers: [
+    ["TriggerOnBlock", "Sword Parry & Block Clashes", "Triggers on every kenshi_sparks block/parry event"],
+    ["TriggerOnArmorHit", "Heavy Metal Armor Glint Sparks", "Fires crisp sparks when blades glance off heavy armor"],
+    ["TriggerOnRobotHit", "Skeleton / Robot Electric Blue Arcs", "Fires high-voltage sapphire arcs when striking robots"]
+  ]
+};
+
+const COLORS = [
+  ["FlashCoreHex", "Flash Core (Blinding Center)"],
+  ["FlashHaloHex", "Flash Electric Halo / Corona"],
+  ["StreakHeadHex", "Spark Leading Tip (Hottest)"],
+  ["StreakMidHex", "Spark Mid-Arc (Electric / Gold)"],
+  ["StreakTailHex", "Spark Cooling Tail"],
+  ["EmberHex", "Molten Cinder / Ember"],
+  ["LightColorHex", "Real 3D Point Light Tint"]
+];
+
+let syncTimer = null;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function schedulePush(persist = false) {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    try {
+      const r = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ config: cfg, persist })
+      });
+      if (persist && r.ok) toast("Saved as persistent default!");
+    } catch (e) {}
+  }, persist ? 0 : 90);
+}
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function nudgeIntensity(factor) {
+  cfg.FlashIntensity = Math.round(clamp(cfg.FlashIntensity * factor, 1.5, 50) * 2) / 2;
+  cfg.FlashSize = Math.round(clamp(cfg.FlashSize * Math.pow(factor, 0.72), 1.4, 20) * 10) / 10;
+  cfg.FlashDurationMs = Math.round(clamp(cfg.FlashDurationMs * Math.pow(factor, 0.45), 35, 260) / 5) * 5;
+  cfg.AnamorphicStreak = Math.round(clamp(cfg.AnamorphicStreak * factor, 0.1, 3.0) * 20) / 20;
+  cfg.ShockRingStrength = Math.round(clamp(cfg.ShockRingStrength * factor, 0.0, 2.0) * 20) / 20;
+  cfg.SparkCount = Math.round(clamp(cfg.SparkCount * Math.pow(factor, 0.8), 12, 220));
+  cfg.SparkHdrGain = Math.round(clamp(cfg.SparkHdrGain * Math.pow(factor, 0.65), 2.5, 32) * 2) / 2;
+  cfg.LightBrightness = Math.round(clamp(cfg.LightBrightness * factor, 0.5, 20) * 4) / 4;
+  cfg.LightRadius = Math.round(clamp(cfg.LightRadius * Math.pow(factor, 0.55), 25, 240) / 5) * 5;
+  cfg.Preset = "custom";
+  syncUiFromCfg();
+  previewClashCenter();
+  schedulePush(false);
+  const pct = Math.round((factor - 1) * 100);
+  toast((pct > 0 ? "+" : "") + pct + "% intensity pushed live!");
+}
+
+function setNum(key, val) {
+  cfg[key] = parseFloat(val);
+  cfg.Preset = "custom";
+  highlightPreset("custom");
+  const out = document.getElementById("val_" + key);
+  if (out) out.textContent = formatVal(key, cfg[key]);
+  schedulePush(false);
+}
+
+function setBool(key, val) {
+  cfg[key] = !!val;
+  if (key !== "On") { cfg.Preset = "custom"; highlightPreset("custom"); }
+  schedulePush(false);
+}
+
+function setColor(key, hex) {
+  cfg[key] = hex.toUpperCase();
+  cfg.Preset = "custom";
+  highlightPreset("custom");
+  const lbl = document.getElementById("hex_" + key);
+  if (lbl) lbl.textContent = cfg[key];
+  schedulePush(false);
+}
+
+function formatVal(key, v) {
+  const isInt = key === "SparkCount" || key === "StarRays" || key === "FlashDurationMs" || key === "LifetimeMs" || key === "LightDecayMs" || key === "LightRadius" || key === "Gravity" || key === "SparkSpeed" || key === "Turbulence" || key === "ClashCooldownMs" || key === "MaxActiveFlashes" || key === "ArmorMinAbsorb";
+  return isInt ? String(Math.round(v)) : Number(v).toFixed(2);
+}
+
+function buildControls() {
+  for (const [tab, rows] of Object.entries(SLIDERS)) {
+    const panel = document.getElementById("tab-" + tab);
+    if (CHECKS[tab]) {
+      for (const [key, label, hint] of CHECKS[tab]) {
+        const div = document.createElement("div");
+        div.className = "check-row";
+        div.innerHTML = `<div><label for="chk_${key}">${label}</label><span class="hint">${hint}</span></div>
+          <input class="switch" type="checkbox" id="chk_${key}" onchange="setBool('${key}', this.checked)" />`;
+        panel.appendChild(div);
+      }
+    }
+    for (const [key, label, hint, min, max, step, unit] of rows) {
+      const div = document.createElement("div");
+      div.className = "ctrl-row";
+      div.innerHTML = `<div><label for="rng_${key}">${label}</label><span class="hint">${hint}</span></div>
+        <input type="range" id="rng_${key}" min="${min}" max="${max}" step="${step}" oninput="setNum('${key}', this.value)" />
+        <div class="val"><span id="val_${key}"></span>${unit}</div>`;
+      panel.appendChild(div);
+    }
+  }
+
+  const cGrid = document.getElementById("colorGrid");
+  for (const [key, label] of COLORS) {
+    const div = document.createElement("div");
+    div.className = "color-card";
+    div.innerHTML = `<div class="color-meta"><strong>${label}</strong><span id="hex_${key}">#FFFFFF</span></div>
+      <input type="color" id="col_${key}" oninput="setColor('${key}', this.value)" />`;
+    cGrid.appendChild(div);
+  }
+}
+
+function syncUiFromCfg() {
+  document.getElementById("masterOn").checked = !!cfg.On;
+  document.getElementById("replaceVanilla").checked = !!cfg.ReplaceVanillaSparks;
+  highlightPreset(cfg.Preset);
+
+  for (const rows of Object.values(SLIDERS)) {
+    for (const [key] of rows) {
+      const r = document.getElementById("rng_" + key);
+      const o = document.getElementById("val_" + key);
+      if (r && cfg[key] !== undefined) r.value = cfg[key];
+      if (o && cfg[key] !== undefined) o.textContent = formatVal(key, cfg[key]);
+    }
+  }
+  for (const rows of Object.values(CHECKS)) {
+    for (const [key] of rows) {
+      const c = document.getElementById("chk_" + key);
+      if (c) c.checked = !!cfg[key];
+    }
+  }
+  for (const [key] of COLORS) {
+    const c = document.getElementById("col_" + key);
+    const l = document.getElementById("hex_" + key);
+    if (c && cfg[key]) c.value = cfg[key];
+    if (l && cfg[key]) l.textContent = cfg[key];
+  }
+}
+
+function highlightPreset(name) {
+  document.querySelectorAll(".preset-card").forEach(el => {
+    el.classList.toggle("active", el.dataset.preset === name);
+  });
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("tab-" + id).classList.add("active");
+}
+
+async function applyPreset(name, persist = false) {
+  try {
+    const r = await fetch("/api/preset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ preset: name, persist })
+    });
+    const d = await r.json();
+    if (d.ok && d.config) {
+      cfg = d.config;
+      syncUiFromCfg();
+      previewClashCenter();
+      toast("Preset live: " + name.replace(/_/g, " ") + (persist ? " (saved)" : ""));
+    }
+  } catch (e) {
+    toast("Failed to apply preset");
+  }
+}
+
+async function triggerGame(action) {
+  if (action === "duel") previewDuel();
+  else previewClashCenter(action === "robot");
+  try {
+    const r = await fetch("/api/trigger", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action })
+    });
+    const d = await r.json();
+    if (d.ok) toast("Sent to live game: " + action.toUpperCase());
+  } catch (e) {
+    toast("Trigger sent to preview (server unreachable)");
+  }
+}
+
+function savePersistent() { schedulePush(true); }
+
+async function loadInitial() {
+  try {
+    const r = await fetch("/api/config");
+    const d = await r.json();
+    if (d.ok && d.config) cfg = d.config;
+  } catch (e) {}
+  syncUiFromCfg();
+}
+
+async function pollStatus() {
+  try {
+    const r = await fetch("/api/status");
+    const d = await r.json();
+    if (d.ok && d.status) {
+      const s = d.status;
+      const dot = document.getElementById("connDot");
+      const txt = document.getElementById("connText");
+      if (s.connected) {
+        dot.className = "dot live";
+        txt.textContent = s.on ? "LIVE IN-GAME" : "LIVE (PAUSED)";
+      } else if (s.modInstalled) {
+        dot.className = "dot";
+        txt.textContent = "AWAITING RESTART";
+      } else {
+        dot.className = "dot";
+        txt.textContent = "PREVIEW READY";
+      }
+      document.getElementById("statFps").textContent = (s.fps || 0).toFixed(1);
+      document.getElementById("statClashes").textContent = s.totalClashes || 0;
+      document.getElementById("statActive").textContent = (s.activeStreaks || 0) + (s.activeFlashes || 0);
+      document.getElementById("statLights").textContent = s.activeLights || 0;
+      document.getElementById("statMs").textContent = Number(s.lastRenderMs || 0).toFixed(2) + "ms";
+    }
+  } catch (e) {}
+}
+
+// =========================================================================
+// Real-Time Analytic HDR Sword-Clash Preview Engine
+// =========================================================================
+const canvas = document.getElementById("previewCanvas");
+const ctx2d = canvas.getContext("2d");
+let W = 800, H = 500;
+const simStreaks = [];
+const simFlashes = [];
+const simLights = [];
+const simOldBlocks = [];
+let autoDuelTimer = 0.6;
+let duelQueue = [];
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(320, Math.floor(rect.width * dpr));
+  H = Math.max(220, Math.floor(rect.height * dpr));
+  canvas.width = W;
+  canvas.height = H;
+}
+window.addEventListener("resize", resizeCanvas);
+
+function hexToRgb(hex) {
+  const h = (hex || "#ffffff").replace("#", "");
+  if (h.length !== 6) return [255, 255, 255];
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+function lerp(a, b, t) { return a + (b - a) * t; }
+function lerpRgb(c1, c2, t) {
+  return [Math.round(lerp(c1[0], c2[0], t)), Math.round(lerp(c1[1], c2[1], t)), Math.round(lerp(c1[2], c2[2], t))];
+}
+
+function spawnPreviewClash(nx, ny, angleRad, power = 1.0, isRobot = false) {
+  const compareOld = document.getElementById("chkCompareOld").checked;
+  const x = nx * W, y = ny * H;
+  const gScale = clamp(cfg.GlobalScale || 1.0, 0.25, 2.0);
+  const pwr = power * gScale;
+
+  if (compareOld || !cfg.On) {
+    for (let i = 0; i < 24; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (60 + Math.random() * 210) * (W / 800);
+      simOldBlocks.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40,
+        age: 0, maxLife: 0.18 + Math.random() * 0.34,
+        size: (11 + Math.random() * 14) * (W / 800),
+        blue: Math.random() < 0.25
+      });
+    }
+    if (!cfg.On || compareOld) return;
+  }
+
+  const pxScale = W / 800;
+  simFlashes.push({
+    x, y, angle: angleRad, age: 0,
+    dur: Math.max(0.03, (cfg.FlashDurationMs / 1000) * Math.sqrt(pwr)),
+    radius: cfg.FlashSize * 20 * pxScale * (0.72 + 0.3 * pwr),
+    intensity: cfg.FlashIntensity * pwr * (isRobot ? 1.2 : 1.0),
+    rays: Math.round(cfg.StarRays),
+    spin: Math.random() * Math.PI * 2,
+    isRobot
+  });
+
+  if (cfg.DynamicLightOn && cfg.LightBrightness > 0.1) {
+    simLights.push({
+      x, y, age: 0,
+      dur: Math.max(0.04, cfg.LightDecayMs / 1000),
+      radius: cfg.LightRadius * 3.6 * pxScale,
+      bright: cfg.LightBrightness * pwr,
+      isRobot
+    });
+  }
+
+  const total = Math.min(260, Math.round(cfg.SparkCount * pwr));
+  const embers = Math.round(total * cfg.EmberRatio);
+  const streaks = total - embers;
+
+  for (let i = 0; i < streaks; i++) {
+    const fanBias = Math.random() < 0.72;
+    const a = fanBias
+      ? (angleRad + (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() - 0.5) * 1.1)
+      : (Math.random() * Math.PI * 2);
+    const band = Math.random();
+    const sm = band < 0.25 ? (1.25 + Math.random() * 0.7) : (0.4 + Math.random() * 0.9);
+    const sp = cfg.SparkSpeed * 4.4 * pxScale * sm;
+    const life = Math.max(0.08, (cfg.LifetimeMs / 1000) * (0.4 + Math.random() * 1.1));
+    simStreaks.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp - 45 * pxScale,
+      age: 0, maxLife: life,
+      ember: false,
+      thick: Math.max(1.0, cfg.StreakThickness * 14 * pxScale * (0.6 + Math.random() * 0.8)),
+      seed: Math.random() * 100,
+      canFork: Math.random() < cfg.CarbonForkChance,
+      forkAt: life * (0.35 + Math.random() * 0.4),
+      bounces: 0,
+      isRobot
+    });
+  }
+
+  for (let i = 0; i < embers; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = cfg.SparkSpeed * (0.6 + Math.random() * 1.3) * pxScale;
+    const life = Math.max(0.2, (cfg.LifetimeMs / 1000) * (1.0 + Math.random() * 1.3));
+    simStreaks.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp - 30 * pxScale,
+      age: 0, maxLife: life,
+      ember: true,
+      thick: Math.max(1.4, cfg.StreakThickness * 18 * pxScale),
+      seed: Math.random() * 100,
+      canFork: false, forkAt: 99, bounces: 0,
+      isRobot
+    });
+  }
+}
+
+function previewClashCenter(isRobot = false) {
+  spawnPreviewClash(0.46 + Math.random() * 0.08, 0.42 + Math.random() * 0.08, (Math.random() - 0.5) * 0.8, 1.05, isRobot);
+}
+
+function previewDuel() {
+  const now = performance.now() / 1000;
+  const seq = [
+    [0.00, 0.36, 0.48, -0.45, 0.90, false],
+    [0.20, 0.58, 0.40,  0.52, 1.05, false],
+    [0.44, 0.44, 0.52, -0.25, 0.85, false],
+    [0.72, 0.62, 0.44,  0.35, 1.15, true],
+    [1.05, 0.50, 0.45, -0.15, 1.35, false]
+  ];
+  for (const s of seq) duelQueue.push({ t: now + s[0], x: s[1], y: s[2], a: s[3], p: s[4], r: s[5] });
+}
+
+document.getElementById("stageWrap").addEventListener("pointerdown", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const nx = (e.clientX - rect.left) / rect.width;
+  const ny = (e.clientY - rect.top) / rect.height;
+  spawnPreviewClash(nx, ny, (Math.random() - 0.5) * 1.1, 1.05, false);
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && document.activeElement.tagName !== "INPUT") {
+    e.preventDefault();
+    previewClashCenter();
+  }
+});
+
+let lastT = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+  lastT = now;
+  const tSec = now / 1000;
+
+  for (let i = duelQueue.length - 1; i >= 0; i--) {
+    if (duelQueue[i].t <= tSec) {
+      const q = duelQueue.splice(i, 1)[0];
+      spawnPreviewClash(q.x, q.y, q.a, q.p, q.r);
+    }
+  }
+
+  if (document.getElementById("chkAutoDuel").checked) {
+    autoDuelTimer -= dt;
+    if (autoDuelTimer <= 0) {
+      autoDuelTimer = 1.45 + Math.random() * 0.9;
+      spawnPreviewClash(0.32 + Math.random() * 0.36, 0.34 + Math.random() * 0.22, (Math.random() - 0.5) * 1.0, 0.85 + Math.random() * 0.4, Math.random() < 0.2);
+    }
+  }
+
+  const isNight = document.getElementById("chkNightStage").checked;
+  const compareOld = document.getElementById("chkCompareOld").checked;
+  document.getElementById("stageBadge").textContent = (compareOld || !cfg.On)
+    ? "OLD 8-BIT BLOCKY SPARKS (5x5)"
+    : ("HDR SHADER: " + cfg.Preset.toUpperCase().replace(/_/g, " "));
+
+  const floorY = H * 0.80;
+  const skyGrad = ctx2d.createLinearGradient(0, 0, 0, H);
+  if (isNight) {
+    skyGrad.addColorStop(0, "#03060c");
+    skyGrad.addColorStop(0.75, "#0a1120");
+    skyGrad.addColorStop(0.80, "#0b0e15");
+    skyGrad.addColorStop(1, "#05070b");
+  } else {
+    skyGrad.addColorStop(0, "#2b3848");
+    skyGrad.addColorStop(0.76, "#6d6052");
+    skyGrad.addColorStop(0.80, "#3b3026");
+    skyGrad.addColorStop(1, "#241d16");
+  }
+  ctx2d.globalCompositeOperation = "source-over";
+  ctx2d.fillStyle = skyGrad;
+  ctx2d.fillRect(0, 0, W, H);
+
+  ctx2d.strokeStyle = isNight ? "rgba(80,120,180,0.16)" : "rgba(255,220,170,0.22)";
+  ctx2d.lineWidth = 1;
+  ctx2d.beginPath(); ctx2d.moveTo(0, floorY); ctx2d.lineTo(W, floorY); ctx2d.stroke();
+
+  ctx2d.save();
+  ctx2d.strokeStyle = isNight ? "rgba(130, 165, 210, 0.14)" : "rgba(40, 35, 30, 0.28)";
+  ctx2d.lineWidth = 4 * (W / 800);
+  ctx2d.beginPath();
+  ctx2d.moveTo(W * 0.25, H * 0.72); ctx2d.lineTo(W * 0.68, H * 0.24);
+  ctx2d.moveTo(W * 0.75, H * 0.72); ctx2d.lineTo(W * 0.32, H * 0.24);
+  ctx2d.stroke();
+  ctx2d.restore();
+
+  ctx2d.globalCompositeOperation = "lighter";
+  const lightRgb = hexToRgb(cfg.LightColorHex);
+  for (let i = simLights.length - 1; i >= 0; i--) {
+    const l = simLights[i];
+    l.age += dt;
+    if (l.age >= l.dur) { simLights.splice(i, 1); continue; }
+    const prog = l.age / l.dur;
+    const env = Math.exp(-prog * 3.8) * (1 - prog);
+    const alpha = Math.min(0.65, env * (l.bright / 12) * (isNight ? cfg.NightBoost : 0.75));
+    const col = l.isRobot ? [60, 165, 255] : lightRgb;
+    const g = ctx2d.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.radius);
+    g.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${alpha.toFixed(3)})`);
+    g.addColorStop(0.45, `rgba(${col[0]},${col[1]},${col[2]},${(alpha * 0.35).toFixed(3)})`);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx2d.fillStyle = g;
+    ctx2d.fillRect(0, 0, W, H);
+  }
+
+  if (simOldBlocks.length > 0) {
+    ctx2d.globalCompositeOperation = "lighter";
+    for (let i = simOldBlocks.length - 1; i >= 0; i--) {
+      const b = simOldBlocks[i];
+      b.age += dt;
+      if (b.age >= b.maxLife) { simOldBlocks.splice(i, 1); continue; }
+      b.vy += 420 * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      const a = 1 - b.age / b.maxLife;
+      ctx2d.fillStyle = b.blue ? `rgba(120,175,255,${a.toFixed(2)})` : `rgba(255,195,70,${a.toFixed(2)})`;
+      ctx2d.fillRect(Math.round(b.x - b.size / 2), Math.round(b.y - b.size / 2), Math.round(b.size), Math.round(b.size));
+    }
+  }
+
+  const cHead = hexToRgb(cfg.StreakHeadHex);
+  const cMid = hexToRgb(cfg.StreakMidHex);
+  const cTail = hexToRgb(cfg.StreakTailHex);
+  const cEmber = hexToRgb(cfg.EmberHex);
+  const pxScale = W / 800;
+  const dragF = Math.exp(-cfg.AirDrag * dt);
+  const gravPx = cfg.Gravity * 4.4 * pxScale;
+  const lenMul = cfg.StreakLength * 0.044;
+
+  for (let i = simStreaks.length - 1; i >= 0; i--) {
+    const p = simStreaks[i];
+    p.age += dt;
+    if (p.age >= p.maxLife) { simStreaks.splice(i, 1); continue; }
+
+    if (!p.ember && p.canFork && p.age >= p.forkAt) {
+      p.canFork = false;
+      const branches = Math.random() < 0.45 ? 3 : 2;
+      const sp = Math.max(80 * pxScale, Math.hypot(p.vx, p.vy) * 0.72);
+      for (let k = 0; k < branches; k++) {
+        const ba = Math.random() * Math.PI * 2;
+        simStreaks.push({
+          x: p.x, y: p.y,
+          vx: p.vx * 0.35 + Math.cos(ba) * sp * (0.6 + Math.random() * 0.5),
+          vy: p.vy * 0.35 + Math.sin(ba) * sp * (0.6 + Math.random() * 0.5),
+          age: 0, maxLife: 0.09 + Math.random() * 0.13,
+          ember: false, thick: p.thick * 0.65, seed: Math.random() * 99,
+          canFork: false, forkAt: 99, bounces: 1, isRobot: p.isRobot
+        });
+      }
+      simStreaks.push({
+        x: p.x, y: p.y, vx: p.vx * 0.2, vy: p.vy * 0.2,
+        age: 0, maxLife: 0.075, ember: true, thick: p.thick * 2.5,
+        seed: Math.random() * 99, canFork: false, forkAt: 99, bounces: 2, isRobot: p.isRobot, forkStar: true
+      });
+    }
+
+    if (cfg.Turbulence > 0.5) {
+      const ph = tSec * 10 + p.seed;
+      p.vx += Math.sin(p.y * 0.02 + ph) * cfg.Turbulence * 4.5 * pxScale * dt;
+      p.vy += Math.cos(p.x * 0.02 + ph) * cfg.Turbulence * 3.0 * pxScale * dt;
+    }
+
+    p.vy += (p.ember ? gravPx * 0.42 : gravPx) * dt;
+    p.vx *= dragF;
+    p.vy *= dragF;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    if (cfg.GroundBounce && p.bounces < 3 && p.y >= floorY && p.vy > 0) {
+      p.y = floorY - 1;
+      p.vy = -Math.abs(p.vy) * cfg.BounceElasticity;
+      p.vx = p.vx * (0.62 + 0.22 * Math.random()) + (Math.random() - 0.5) * 90 * pxScale;
+      p.bounces++;
+    }
+
+    const life = 1 - p.age / p.maxLife;
+    const temp = Math.pow(life, 0.75);
+    const flick = Math.max(0.35, 1 + cfg.Scintillation * 0.35 * Math.sin(tSec * 85 + p.seed));
+    let col;
+    if (temp > 0.62) col = lerpRgb(cMid, cHead, (temp - 0.62) / 0.38);
+    else if (temp > 0.25) col = lerpRgb(cTail, cMid, (temp - 0.25) / 0.37);
+    else col = lerpRgb(cEmber, cTail, temp / 0.25);
+    if (p.isRobot) col = [Math.round(col[0] * 0.65), Math.round(Math.min(255, col[1] * 1.05)), 255];
+
+    const hdrBoost = Math.min(1.0, (cfg.SparkHdrGain / 14) * life * flick);
+    if (!p.ember) {
+      const tx = p.x - p.vx * lenMul;
+      const ty = p.y - p.vy * lenMul;
+      const g = ctx2d.createLinearGradient(tx, ty, p.x, p.y);
+      g.addColorStop(0, "rgba(0,0,0,0)");
+      g.addColorStop(0.55, `rgba(${col[0]},${col[1]},${col[2]},${(0.55 * hdrBoost).toFixed(3)})`);
+      g.addColorStop(1, `rgba(255,255,255,${(0.95 * hdrBoost).toFixed(3)})`);
+      ctx2d.strokeStyle = g;
+      ctx2d.lineCap = "round";
+      ctx2d.lineWidth = p.thick * 2.5;
+      ctx2d.beginPath(); ctx2d.moveTo(tx, ty); ctx2d.lineTo(p.x, p.y); ctx2d.stroke();
+
+      ctx2d.strokeStyle = `rgba(255,255,255,${(0.98 * hdrBoost).toFixed(3)})`;
+      ctx2d.lineWidth = Math.max(0.85, p.thick * 0.68);
+      ctx2d.beginPath(); ctx2d.moveTo(lerp(tx, p.x, 0.35), lerp(ty, p.y, 0.35)); ctx2d.lineTo(p.x, p.y); ctx2d.stroke();
+    } else {
+      const r = p.thick * (p.forkStar ? 2.4 : 1.5);
+      const g = ctx2d.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      g.addColorStop(0, `rgba(255,255,255,${(0.95 * hdrBoost).toFixed(3)})`);
+      g.addColorStop(0.35, `rgba(${col[0]},${col[1]},${col[2]},${(0.7 * hdrBoost).toFixed(3)})`);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx2d.fillStyle = g;
+      ctx2d.beginPath(); ctx2d.arc(p.x, p.y, r, 0, Math.PI * 2); ctx2d.fill();
+    }
+  }
+
+  const coreRgb = hexToRgb(cfg.FlashCoreHex);
+  const haloRgb = hexToRgb(cfg.FlashHaloHex);
+  for (let i = simFlashes.length - 1; i >= 0; i--) {
+    const f = simFlashes[i];
+    f.age += dt;
+    if (f.age >= f.dur) { simFlashes.splice(i, 1); continue; }
+    const prog = f.age / f.dur;
+    const life = 1 - prog;
+    const coreEnv = Math.pow(life, 1.45);
+    const haloEnv = Math.pow(life, 0.85);
+    const hdr = Math.min(2.2, (f.intensity / 18) * (isNight ? cfg.NightBoost : 0.85));
+    const hCol = f.isRobot ? [35, 145, 255] : haloRgb;
+
+    ctx2d.save();
+    ctx2d.translate(f.x, f.y);
+
+    const gHalo = ctx2d.createRadialGradient(0, 0, 0, 0, 0, f.radius * 1.25);
+    gHalo.addColorStop(0, `rgba(${coreRgb[0]},${coreRgb[1]},${coreRgb[2]},${Math.min(1, 0.98 * coreEnv * hdr).toFixed(3)})`);
+    gHalo.addColorStop(0.14, `rgba(${coreRgb[0]},${coreRgb[1]},${coreRgb[2]},${Math.min(1, 0.85 * coreEnv * hdr).toFixed(3)})`);
+    gHalo.addColorStop(0.34, `rgba(${hCol[0]},${hCol[1]},${hCol[2]},${Math.min(1, 0.58 * haloEnv * hdr).toFixed(3)})`);
+    gHalo.addColorStop(0.68, `rgba(${hCol[0]},${hCol[1]},${hCol[2]},${Math.min(1, 0.16 * haloEnv * hdr).toFixed(3)})`);
+    gHalo.addColorStop(1, "rgba(0,0,0,0)");
+    ctx2d.fillStyle = gHalo;
+    ctx2d.beginPath(); ctx2d.arc(0, 0, f.radius * 1.25, 0, Math.PI * 2); ctx2d.fill();
+
+    if (f.rays > 0) {
+      const rays = f.rays;
+      for (let r = 0; r < rays; r++) {
+        const a = f.spin + (r / rays) * Math.PI * 2 + prog * 0.25;
+        const main = (r % 2 === 0);
+        const len = f.radius * (main ? 1.05 : 0.68) * (0.7 + 0.4 * coreEnv);
+        const wRay = Math.max(1.0, (main ? 5.2 : 3.2) / Math.max(0.5, cfg.StarSharpness));
+        ctx2d.save();
+        ctx2d.rotate(a);
+        const rg = ctx2d.createLinearGradient(0, 0, len, 0);
+        rg.addColorStop(0, `rgba(255,255,255,${Math.min(1, 0.95 * coreEnv * hdr).toFixed(3)})`);
+        rg.addColorStop(0.35, `rgba(${hCol[0]},${hCol[1]},${hCol[2]},${Math.min(1, 0.52 * coreEnv * hdr).toFixed(3)})`);
+        rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx2d.fillStyle = rg;
+        ctx2d.beginPath();
+        ctx2d.moveTo(0, -wRay * 0.5);
+        ctx2d.lineTo(len, 0);
+        ctx2d.lineTo(0, wRay * 0.5);
+        ctx2d.closePath();
+        ctx2d.fill();
+        ctx2d.restore();
+      }
+    }
+
+    if (cfg.AnamorphicStreak > 0.05) {
+      ctx2d.save();
+      ctx2d.rotate(f.angle * 0.65);
+      const ax = f.radius * (0.9 + cfg.AnamorphicStreak * 1.25);
+      const ay = Math.max(2.0, f.radius * 0.065 / Math.max(0.5, cfg.StarSharpness * 0.7));
+      const ag = ctx2d.createLinearGradient(-ax, 0, ax, 0);
+      ag.addColorStop(0, "rgba(0,0,0,0)");
+      ag.addColorStop(0.28, `rgba(${hCol[0]},${hCol[1]},${hCol[2]},${Math.min(1, 0.55 * coreEnv * hdr).toFixed(3)})`);
+      ag.addColorStop(0.50, `rgba(255,255,255,${Math.min(1, 0.98 * coreEnv * hdr).toFixed(3)})`);
+      ag.addColorStop(0.72, `rgba(${hCol[0]},${hCol[1]},${hCol[2]},${Math.min(1, 0.55 * coreEnv * hdr).toFixed(3)})`);
+      ag.addColorStop(1, "rgba(0,0,0,0)");
+      ctx2d.fillStyle = ag;
+      ctx2d.beginPath();
+      ctx2d.ellipse(0, 0, ax, ay, 0, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.restore();
+    }
+
+    if (cfg.ShockRingStrength > 0.04) {
+      const rr = f.radius * (0.12 + 0.82 * Math.pow(prog, 0.68));
+      const ra = Math.min(0.85, (1 - prog) * (1 - prog) * cfg.ShockRingStrength * 0.68 * hdr);
+      ctx2d.strokeStyle = `rgba(${Math.min(255, hCol[0] + 70)},${Math.min(255, hCol[1] + 55)},255,${ra.toFixed(3)})`;
+      ctx2d.lineWidth = Math.max(1.2, (1 - prog) * 4.5 * pxScale);
+      ctx2d.beginPath(); ctx2d.arc(0, 0, rr, 0, Math.PI * 2); ctx2d.stroke();
+    }
+
+    ctx2d.restore();
+  }
+
+  requestAnimationFrame(tick);
+}
+
+buildControls();
+resizeCanvas();
+loadInitial().then(() => {
+  previewClashCenter();
+  pollStatus();
+  setInterval(pollStatus, 1000);
+  requestAnimationFrame(tick);
+});
+</script>
+</body>
+</html>

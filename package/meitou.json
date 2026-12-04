@@ -1,0 +1,9 @@
+{
+  "id": "timelight-sword-sparks-shaders",
+  "name": "TimeLight Sword Sparks Shaders",
+  "apiVersion": 2,
+  "entry": "TimeLightSparks.SparksEntry",
+  "assemblies": ["Meitou.Tests.dll"],
+  "version": "1.0.0",
+  "gameVersion": ">=0.24.0 <0.27.0"
+}

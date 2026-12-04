@@ -1,0 +1,45 @@
+Building TimeLight Sword Sparks Shaders 1.0.0 from source
+=========================================================
+
+Requirements:
+  - .NET SDK 9.0 or later
+  - A MeitouClient 0.24.x, 0.25.x, or 0.26.x install (the release is built
+    against 0.26.2): the folder holding MeitouClient.dll and its managed
+    assemblies (used as compile-time references only; nothing from the game
+    is copied into the mod).
+
+Build:
+
+    dotnet build TimeLightSwordSparksShaders.csproj -c Release -p:GameDir=<folder holding MeitouClient.dll>
+
+Output is written to:
+    out/TimeLightSwordSparksShaders/
+
+Unit checks (standalone, no game install needed):
+
+    cd checks
+    dotnet run -c Release
+
+GLSL shader dump (for external validation with glslangValidator):
+
+    cd checks
+    dotnet run -c Release -- --dump-shaders ./shader_dump
+
+Files:
+    TimeLightSwordSparksShaders.csproj   Main mod project (deterministic build)
+    src/Entry.cs                         IMod entry point and Harmony setup
+    src/SparkConfig.cs                   Options, 7 presets, JSON hot-reload
+    src/SparkShaders.cs                  Analytical GLSL HDR vertex & fragment shaders
+    src/SparkSimulation.cs               3D physics, carbon forks, ground bounce, 3D lights
+    src/SparkRenderer.cs                 Zero-alloc Vulkan instanced HDR renderer
+    src/SparkRuntime.cs                  Harmony hooks, combat hit feed, telemetry
+    src/Settings.cs                      Settings > Mods registration
+    src/Commands.cs                      Console command (sparks ...)
+    webgui/sparks_webgui.py              Zero-dependency Python 3 live WebGUI server
+    webgui/index.html                    Interactive 60 FPS shader preview & control deck
+    checks/                              Standalone unit tests (17 checks)
+    package/meitou.json                  Code mod manifest
+    package/TimeLightSwordSparksShaders.mod   Empty FCS data file for mod discovery
+    package/make-mod-file.ps1            Regenerates the .mod file
+
+License: GPL-3.0-or-later. See LICENSE.
