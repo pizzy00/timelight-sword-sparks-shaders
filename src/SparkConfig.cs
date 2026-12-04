@@ -65,6 +65,7 @@ namespace TimeLightSparks
         public bool TriggerOnBlock { get; set; } = true;         // Parry / block clashes (kenshi_sparks)
         public bool TriggerOnArmorHit { get; set; } = true;      // Heavy absorbed / metal armor hits
         public bool TriggerOnRobotHit { get; set; } = true;      // Electric blue-white arc on skeletons/robots
+        public bool NoAnimalSparks { get; set; } = true;         // Organic animals (bonedogs, beak things, etc.) do not cause sparks (teeth/claws); robotic spiders still spark
         public float ArmorMinAbsorb { get; set; } = 28.0f;       // Only heavy armor clangs spark
         public float HeavyScale { get; set; } = 1.20f;           // Moderate boost on heavy/crit blows
         public float NightBoost { get; set; } = 1.10f;           // Gentle extra pop at night
@@ -115,7 +116,7 @@ namespace TimeLightSparks
 
     internal static class SparkConfig
     {
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
         public const string FileName = "timelight-sparks.json";
         public const string StatusFileName = "timelight_sparks_status.json";
         public const string CmdFileName = "timelight_sparks_cmd.json";
@@ -586,6 +587,9 @@ namespace TimeLightSparks
                 case "gravity": if (float.TryParse(v, NumberStyles.Float, inv, out float f10)) cfg.Gravity = f10; else ok = false; break;
                 case "forks": if (float.TryParse(v, NumberStyles.Float, inv, out float f11)) cfg.CarbonForkChance = f11; else ok = false; break;
                 case "bounce": if (ParseBool(out bool b2)) cfg.GroundBounce = b2; else ok = false; break;
+                case "noanimal":
+                case "noanimalsparks":
+                case "nobonedogs": if (ParseBool(out bool b4)) cfg.NoAnimalSparks = b4; else ok = false; break;
                 case "light":
                 case "dynamiclight": if (ParseBool(out bool b3)) cfg.DynamicLightOn = b3; else ok = false; break;
                 case "lightbrightness": if (float.TryParse(v, NumberStyles.Float, inv, out float f12)) cfg.LightBrightness = f12; else ok = false; break;

@@ -11,6 +11,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Text;
 using HarmonyLib;
+using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Particles;
 using Meitou.Data.World;
 using Meitou.Game;
@@ -18,6 +19,7 @@ using Meitou.Game.Rendering.Objects;
 using Meitou.Game.Rendering.Particles;
 using Meitou.Game.Rendering.Post;
 using Meitou.Game.Rendering.Terrain;
+using Meitou.Simulation;
 using Meitou.Simulation.Combat;
 
 namespace TimeLightSparks
@@ -58,8 +60,19 @@ namespace TimeLightSparks
         private static int _recentHitIdx;
         private static readonly object _hitLock = new object();
 
+        // Ring buffer of recent blocked blows by organic animals (bonedogs, beak things, etc.)
+        // so ParticleBurstPrefix suppresses sparks while keeping the block sound untouched.
+        private struct SuppressedBlock
+        {
+            public Vector3 Pos;
+            public double WallSec;
+        }
+        private static readonly SuppressedBlock[] _suppressedBlocks = new SuppressedBlock[24];
+        private static int _suppressedIdx;
+
         public static long VanillaBurstsIntercepted { get; private set; }
         public static long CombatHitsTriggered { get; private set; }
+        public static long AnimalSparksSuppressed { get; private set; }
         public static string LastError { get; private set; }
 
         public static void ApplyPatches(Harmony harmony, Action<string, Action> tryPatch)
@@ -119,6 +132,59 @@ namespace TimeLightSparks
                         ?? throw new MissingMethodException("GameHost.DrawFrame(int,int)");
                 harmony.Patch(m, postfix: new HarmonyMethod(typeof(SparkRuntime), nameof(DrawFramePostfix)));
             });
+
+            // 7. Observe CombatSystem.Sound(Blocked) to detect organic animals (bonedogs, etc.) without touching audio
+            tryPatch("CombatSystem.Sound (animal block detector)", () =>
+            {
+                var m = AccessTools.Method(typeof(CombatSystem), "Sound")
+                        ?? throw new MissingMethodException("CombatSystem.Sound");
+                harmony.Patch(m, postfix: new HarmonyMethod(typeof(SparkRuntime), nameof(CombatSoundPostfix)));
+            });
+        }
+
+        private static bool IsRobotRace(RaceData race)
+        {
+            if (race == null) return false;
+            if (race.HealStat == StatsEnumerated.Robotics) return true;
+            string n = (race.Name ?? "") + " " + (race.StringId ?? "");
+            return n.IndexOf("skeleton", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("robot", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("iron spider", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("security spider", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("cleanser", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static bool IsOrganicAnimal(CharacterCold cold)
+        {
+            if (cold == null) return false;
+            if (cold.Animal == null) return false;
+            return !IsRobotRace(cold.Race);
+        }
+
+        public static void CombatSoundPostfix(World world, SoundKind kind, int subject, int other, Vector3 at)
+        {
+            if (kind != SoundKind.Blocked || world == null) return;
+            var cfg = SparkConfig.Current;
+            if (!cfg.On || !cfg.NoAnimalSparks) return;
+
+            try
+            {
+                if (other < 0) return;
+                CharacterCold attacker = world.Characters.Cold(other);
+                if (!IsOrganicAnimal(attacker)) return;
+
+                double now = Clock.Elapsed.TotalSeconds;
+                lock (_hitLock)
+                {
+                    _suppressedBlocks[_suppressedIdx] = new SuppressedBlock
+                    {
+                        Pos = at,
+                        WallSec = now
+                    };
+                    _suppressedIdx = (_suppressedIdx + 1) % _suppressedBlocks.Length;
+                }
+            }
+            catch { }
         }
 
         // ---- Harmony Hooks ----
@@ -140,13 +206,44 @@ namespace TimeLightSparks
 
             try
             {
+                double now = Clock.Elapsed.TotalSeconds;
+
+                // If NoAnimalSparks is ON and this block was caused by an organic animal (bonedog, beak thing, etc.),
+                // suppress both shader sparks and vanilla 8-bit sparks while keeping the block sound intact!
+                if (cfg.NoAnimalSparks)
+                {
+                    bool suppressed = false;
+                    lock (_hitLock)
+                    {
+                        const float maxD2 = 34f * 34f;
+                        for (int i = 0; i < _suppressedBlocks.Length; i++)
+                        {
+                            var sb = _suppressedBlocks[i];
+                            if (sb.WallSec <= 0.0 || now - sb.WallSec > 0.30) continue;
+                            float dx = sb.Pos.X - position.X;
+                            float dz = sb.Pos.Z - position.Z;
+                            if (dx * dx + dz * dz <= maxD2)
+                            {
+                                suppressed = true;
+                                _suppressedBlocks[i].WallSec = 0.0; // consume once
+                                break;
+                            }
+                        }
+                    }
+                    if (suppressed)
+                    {
+                        AnimalSparksSuppressed++;
+                        __result = null;
+                        return false;
+                    }
+                }
+
                 if (cfg.TriggerOnBlock)
                 {
                     VanillaBurstsIntercepted++;
                     // Look for a matching recent melee hit to get real blade-clash tangent & power
                     Vector3 tangent = Vector3.Zero;
                     float power = Math.Clamp(size, 0.75f, 1.85f);
-                    double now = Clock.Elapsed.TotalSeconds;
                     lock (_hitLock)
                     {
                         float bestD2 = 38f * 38f;
@@ -336,8 +433,10 @@ namespace TimeLightSparks
                     _recentHitIdx = (_recentHitIdx + 1) % _recentHits.Length;
                 }
 
-                // Check if victim is a skeleton/robot (metallic body -> blazing electric blue arc!)
+                // Check if attacker or victim is an organic animal (bonedog, beak thing, etc.) or a skeleton/robot
                 bool isRobot = false;
+                bool attackerOrganicAnimal = false;
+                bool victimOrganicAnimal = false;
                 try
                 {
                     var snap = host?.Session?.CurrentSnapshot;
@@ -346,30 +445,48 @@ namespace TimeLightSparks
                         for (int c = 0; c < snap.Characters.Count; c++)
                         {
                             var ch = snap.Characters[c];
-                            if (ch != null && ch.Id.Equals(hit.Victim))
+                            if (ch == null) continue;
+                            bool matchVictim = ch.Id.Equals(hit.Victim);
+                            bool matchAttacker = ch.Id.Equals(hit.Attacker);
+                            if (!matchVictim && !matchAttacker) continue;
+
+                            bool chRobot = false;
+                            if (ch.Body is { NeedsRobotAid: true } || ch.Body is { NeedsRepairs: true })
                             {
-                                if (ch.Body is { NeedsRobotAid: true } || ch.Body is { NeedsRepairs: true })
+                                chRobot = true;
+                            }
+                            else
+                            {
+                                string rName = (ch.RecordId ?? "") + " " + (ch.Name ?? "");
+                                if (rName.IndexOf("skeleton", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    rName.IndexOf("robot", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    rName.IndexOf("iron spider", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    rName.IndexOf("security spider", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    rName.IndexOf("cleanser", StringComparison.OrdinalIgnoreCase) >= 0)
                                 {
-                                    isRobot = true;
+                                    chRobot = true;
                                 }
-                                else
-                                {
-                                    string rName = (ch.RecordId ?? "") + " " + (ch.Name ?? "");
-                                    if (rName.IndexOf("skeleton", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                        rName.IndexOf("robot", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                        rName.IndexOf("spider", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                        rName.IndexOf("iron", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                        rName.IndexOf("cleanser", StringComparison.OrdinalIgnoreCase) >= 0)
-                                    {
-                                        isRobot = true;
-                                    }
-                                }
-                                break;
+                            }
+
+                            if (matchVictim)
+                            {
+                                isRobot = chRobot;
+                                if (ch.Animal && !chRobot) victimOrganicAnimal = true;
+                            }
+                            if (matchAttacker)
+                            {
+                                if (ch.Animal && !chRobot) attackerOrganicAnimal = true;
                             }
                         }
                     }
                 }
                 catch { }
+
+                if (cfg.NoAnimalSparks && (attackerOrganicAnimal || victimOrganicAnimal))
+                {
+                    AnimalSparksSuppressed++;
+                    continue;
+                }
 
                 if (isRobot && cfg.TriggerOnRobotHit && (dmg + absorbed) >= 6f)
                 {
@@ -485,6 +602,7 @@ namespace TimeLightSparks
             sb.Append("\"totalBounces\":").Append(Sim.TotalGroundBounces).Append(',');
             sb.Append("\"vanillaIntercepted\":").Append(VanillaBurstsIntercepted).Append(',');
             sb.Append("\"combatHitsTriggered\":").Append(CombatHitsTriggered).Append(',');
+            sb.Append("\"animalSparksSuppressed\":").Append(AnimalSparksSuppressed).Append(',');
             sb.Append("\"rendererError\":").Append(Renderer.LastError == null ? "null" : "\"" + Escape(Renderer.LastError) + "\"").Append(',');
             sb.Append("\"error\":").Append(LastError == null ? "null" : "\"" + Escape(LastError) + "\"");
             sb.Append('}');

@@ -86,6 +86,7 @@ BASE_DEFAULTS = {
     "TriggerOnBlock": True,
     "TriggerOnArmorHit": True,
     "TriggerOnRobotHit": True,
+    "NoAnimalSparks": True,
     "ArmorMinAbsorb": 28.0,
     "HeavyScale": 1.20,
     "NightBoost": 1.10,

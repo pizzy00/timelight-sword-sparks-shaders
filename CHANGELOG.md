@@ -2,6 +2,10 @@
 
 All notable changes to TimeLight Sword Sparks Shaders. The player manual is [README.txt](README.txt).
 
+## 1.0.1 (2026-12-04)
+
+- **No Animal / Bonedog Sparks (`NoAnimalSparks`, ON by default):** Organic animals (Bonedogs, Beak Things, Bulls, Garru, Goats, Crabs, Skin Spiders, River Raptors, etc.) no longer cause sparks when biting/attacking a blocking fighter or getting struck, while leaving block sound effects completely untouched. Mechanical creatures (Iron Spiders, Security Spiders, Cleanser Units) and Skeletons still spark as metal. Toggleable in **Settings > Mods > TimeLight Sword Sparks Shaders**, the live WebGUI (**Combat & Crowd Limits** tab), or DevConsole (`sparks set noanimal on|off`).
+
 ## 1.0.0 (2026-12-04)
 
 First public release, built against MeitouClient 0.26.2 and compatible with 0.24.x, 0.25.x, and 0.26.x (`>=0.24.0 <0.27.0`).

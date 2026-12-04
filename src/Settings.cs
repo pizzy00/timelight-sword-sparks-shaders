@@ -48,11 +48,14 @@ namespace TimeLightSparks
         [Setting("Ground ricochet bounce", Hint = "Sparks bounce and skitter off real terrain height", Min = 0, Max = 1, Step = 1)]
         public bool GroundBounce { get; set; } = true;
 
-        [Setting("Dynamic 3D flash light", Hint = "Casts real 3D blue-white point light onto fighters, armor, and ground")]
+        [Setting("Dynamic 3D flash light", Hint = "Casts real 3D flash point light onto fighters, armor, and ground")]
         public bool DynamicLight { get; set; } = true;
 
         [Setting("Flash light brightness", Hint = "Intensity of the real 3D clash point light", Min = 0, Max = 20, Step = 0.5)]
-        public float LightBrightness { get; set; } = 7.5f;
+        public float LightBrightness { get; set; } = 1.9f;
+
+        [Setting("No animal / bonedog sparks", Hint = "Organic animals (bonedogs, beak things, etc.) do not cause sparks with teeth/claws; robotic spiders still spark")]
+        public bool NoAnimalSparks { get; set; } = true;
     }
 
     internal static class SparkOptions
@@ -83,6 +86,7 @@ namespace TimeLightSparks
                 GroundBounce = cfg.GroundBounce,
                 DynamicLight = cfg.DynamicLightOn,
                 LightBrightness = cfg.LightBrightness,
+                NoAnimalSparks = cfg.NoAnimalSparks,
             };
 
             _group = context.AddSettings(_settings);
@@ -119,6 +123,7 @@ namespace TimeLightSparks
                 case nameof(SparkModSettings.GroundBounce): cfg.GroundBounce = _settings.GroundBounce; cfg.Preset = "custom"; break;
                 case nameof(SparkModSettings.DynamicLight): cfg.DynamicLightOn = _settings.DynamicLight; cfg.Preset = "custom"; break;
                 case nameof(SparkModSettings.LightBrightness): cfg.LightBrightness = _settings.LightBrightness; cfg.Preset = "custom"; break;
+                case nameof(SparkModSettings.NoAnimalSparks): cfg.NoAnimalSparks = _settings.NoAnimalSparks; cfg.Preset = "custom"; break;
             }
 
             SparkConfig.Replace(cfg, "settings");
@@ -146,6 +151,7 @@ namespace TimeLightSparks
                 _settings.GroundBounce = cfg.GroundBounce;
                 _settings.DynamicLight = cfg.DynamicLightOn;
                 _settings.LightBrightness = cfg.LightBrightness;
+                _settings.NoAnimalSparks = cfg.NoAnimalSparks;
             }
             finally
             {
