@@ -116,7 +116,7 @@ namespace TimeLightSparks
 
     internal static class SparkConfig
     {
-        public const string Version = "1.0.1";
+        public const string Version = "1.0.2";
         public const string FileName = "timelight-sparks.json";
         public const string StatusFileName = "timelight_sparks_status.json";
         public const string CmdFileName = "timelight_sparks_cmd.json";

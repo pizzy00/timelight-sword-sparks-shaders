@@ -472,18 +472,24 @@ namespace TimeLightSparks
                     p.Vel *= p.IsEmber ? MathF.Exp(-(cfg.AirDrag * 1.35f) * clampedDt) : dragFactor;
                     p.Pos += p.Vel * clampedDt;
 
-                    // True terrain height ricochet
-                    if (bounceOn && p.Bounces < 3 && p.Vel.Y < 0f)
+                    // Eikonal terrain SDF surface-normal ricochet (handles steep dunes, slopes, and canyon walls)
+                    if (bounceOn && p.Bounces < 3)
                     {
                         float gy = groundHeightAt(p.Pos.X, p.Pos.Z);
-                        if (p.Pos.Y <= gy + 0.15f)
+                        // Coarse tubular guard: zero extra terrain samples while sparks are high in mid-air
+                        if (p.Pos.Y <= gy + 0.65f)
                         {
-                            p.Pos.Y = gy + 0.18f;
-                            p.Vel.Y = MathF.Abs(p.Vel.Y) * bounceElast;
-                            p.Vel.X = p.Vel.X * (0.62f + 0.22f * NextFloat()) + Range(-8f, 8f);
-                            p.Vel.Z = p.Vel.Z * (0.62f + 0.22f * NextFloat()) + Range(-8f, 8f);
-                            p.Bounces++;
-                            TotalGroundBounces++;
+                            float sdf = EvaluateTerrainSdf(p.Pos, gy, groundHeightAt, out Vector3 nSurf);
+                            if (sdf <= 0.15f)
+                            {
+                                float friction = 0.62f + 0.22f * NextFloat();
+                                var jitter = new Vector3(Range(-8f, 8f), Range(-4f, 4f), Range(-8f, 8f));
+                                if (ReflectFromSdfSurface(ref p.Pos, ref p.Vel, sdf, nSurf, bounceElast, friction, jitter))
+                                {
+                                    p.Bounces++;
+                                    TotalGroundBounces++;
+                                }
+                            }
                         }
                     }
 
@@ -514,6 +520,81 @@ namespace TimeLightSparks
                 ActiveFlashes = aliveFlashes;
                 ActiveLights = aliveLights;
             }
+        }
+
+        /// <summary>
+        /// Evaluates first-order eikonal signed distance to the terrain surface y = h(x, z)
+        /// and its unit outward gradient normal n = (-dh/dx, 1, -dh/dz) / sqrt(1 + |grad h|^2).
+        /// </summary>
+        internal static float EvaluateTerrainSdf(
+            Vector3 pos,
+            Func<float, float, float> groundHeightAt,
+            out Vector3 unitNormal,
+            float eps = 1.25f)
+        {
+            float gy = groundHeightAt(pos.X, pos.Z);
+            return EvaluateTerrainSdf(pos, gy, groundHeightAt, out unitNormal, eps);
+        }
+
+        internal static float EvaluateTerrainSdf(
+            Vector3 pos,
+            float centerGroundY,
+            Func<float, float, float> groundHeightAt,
+            out Vector3 unitNormal,
+            float eps = 1.25f)
+        {
+            float hxP = groundHeightAt(pos.X + eps, pos.Z);
+            float hxM = groundHeightAt(pos.X - eps, pos.Z);
+            float hzP = groundHeightAt(pos.X, pos.Z + eps);
+            float hzM = groundHeightAt(pos.X, pos.Z - eps);
+
+            float invTwoEps = 0.5f / eps;
+            float dhdx = (hxP - hxM) * invTwoEps;
+            float dhdz = (hzP - hzM) * invTwoEps;
+            float invGradLen = 1.0f / MathF.Sqrt(1.0f + dhdx * dhdx + dhdz * dhdz);
+
+            unitNormal = new Vector3(-dhdx * invGradLen, invGradLen, -dhdz * invGradLen);
+            return (pos.Y - centerGroundY) * invGradLen;
+        }
+
+        /// <summary>Tangential projector P_T(v) = v - (v . n) n onto the surface tangent plane.</summary>
+        internal static Vector3 ProjectTangent(Vector3 v, Vector3 unitNormal)
+        {
+            return v - unitNormal * Vector3.Dot(v, unitNormal);
+        }
+
+        /// <summary>
+        /// Normal-ray closest-point pushout and tangent-plane ricochet against an eikonal SDF boundary.
+        /// Returns true if the particle was moving into the surface and bounced.
+        /// </summary>
+        internal static bool ReflectFromSdfSurface(
+            ref Vector3 pos,
+            ref Vector3 vel,
+            float signedDist,
+            Vector3 unitNormal,
+            float elasticity,
+            float tangentFriction,
+            Vector3 rawRoughness,
+            float clearance = 0.18f)
+        {
+            float vn = Vector3.Dot(vel, unitNormal);
+            if (vn >= 0f)
+            {
+                if (signedDist < 0f)
+                    pos += unitNormal * (clearance - signedDist);
+                return false;
+            }
+
+            // Closest-point normal-ray projection + level shift outside the surface
+            pos += unitNormal * (clearance - signedDist);
+
+            // Split velocity via tangential projector so friction and roughness never drive sparks underground
+            Vector3 vNormal = unitNormal * vn;
+            Vector3 vTangent = vel - vNormal;
+            Vector3 jTangent = ProjectTangent(rawRoughness, unitNormal);
+
+            vel = vTangent * tangentFriction - vNormal * elasticity + jTangent;
+            return true;
         }
 
         private void SpawnCarbonForkLocked(Vector3 pos, Vector3 parentVel, Vector3 tint, float parentHdr, SparkSettingsData cfg)

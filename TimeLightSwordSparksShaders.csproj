@@ -15,7 +15,7 @@
          Each code mod loads into its own AssemblyLoadContext in MeitouClient. -->
     <AssemblyName>Meitou.Tests</AssemblyName>
     <RootNamespace>TimeLightSparks</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Product>TimeLight Sword Sparks Shaders</Product>
     <AssemblyTitle>TimeLight Sword Sparks Shaders</AssemblyTitle>
     <Description>High-detail Vulkan HDR analytic shader sword clash sparks, dynamic 3D lights, and live WebGUI for Kenshi on MeitouClient</Description>

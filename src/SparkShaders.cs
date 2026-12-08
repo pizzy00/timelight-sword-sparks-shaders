@@ -193,30 +193,36 @@ namespace TimeLightSparks
                     float taper = clamp(vParams.z, 0.2, 2.0);
                     float haloMul = vParams.w;
 
-                    // Coordinates: y in [-1, 1] where y=+0.78 is the blazing leading head, y=-1.0 is the tapered tail
-                    float headY = 0.78;
-                    float along = clamp((vUv.y + 1.0) / (headY + 1.0), 0.0, 1.0); // 0 at tail end, 1 at hot tip
+                    // Analytical tapered-capsule tubular-boundary SDF along spine A=(0, -0.92) -> B=(0, +0.74)
+                    // Closest-point metric projection onto the spine segment gives an isotropic circular hot tip
+                    // and smooth razor taper with zero end-cap pinching.
+                    float tailY = -0.92;
+                    float headY = 0.74;
+                    float along = clamp((vUv.y - tailY) / (headY - tailY), 0.0, 1.0); // 0 at tail, 1 at hot tip
+                    float yClosest = mix(tailY, headY, along);
                     float pastHead = max(0.0, (vUv.y - headY) / max(1.0 - headY, 0.05));
 
-                    // Width tapers smoothly from razor point at tail to full hot pinhead at front
-                    float widthProfile = mix(0.14, 1.0, pow(along, 0.65 * taper));
-                    float dx = abs(vUv.x) / max(widthProfile, 0.08);
-                    float dyHead = pastHead * 2.2;
-                    float d2 = dx * dx + dyHead * dyHead;
+                    // Tapered tubular radius along spine: razor tail -> molten circular pinhead
+                    float rTube = mix(0.055, 0.28, pow(along, 0.65 * taper));
+                    float distToSpine = length(vec2(vUv.x, vUv.y - yClosest));
+                    float uTube = distToSpine / max(rTube, 0.04);
+                    float sdNorm = (distToSpine - rTube) / max(rTube, 0.04); // <= 0 inside molten core tube
+                    float d2 = uTube * uTube * 0.24;
 
                     // Blend with isotropic hot pinpoint if spark is moving straight toward/away from camera
                     float rDot2 = dot(vUv, vUv) * 2.4;
                     float effD2 = mix(d2, rDot2, headOn);
 
-                    // Ultra-crisp blinding inner filament + soft glowing plasma sheath
-                    float innerFilament = exp(-effD2 * 18.0);
+                    // Ultra-crisp blinding inner filament (tubular core) + soft glowing plasma sheath
+                    float tubeCoreBoost = mix(1.0 + 0.18 * (1.0 - smoothstep(-0.35, 0.55, sdNorm)), 1.0, headOn);
+                    float innerFilament = exp(-effD2 * 18.0) * tubeCoreBoost;
                     float midGlow = exp(-effD2 * 4.2) * 0.52;
                     float outerHalo = exp(-effD2 * 1.45) * 0.16 * haloMul;
 
                     // Clean window to zero before quad borders so zero blocky box edges ever appear
                     float edgeWindow = smoothstep(1.0, 0.68, abs(vUv.x)) * smoothstep(1.0, 0.78, abs(vUv.y));
                     // Tail intensity ramp: blazing hot front head, smoothly cooling trail
-                    float tailFade = mix(pow(along, 1.35) * (1.0 - smoothstep(0.65, 1.0, pastHead)), 1.0, headOn);
+                    float tailFade = mix(pow(along, 1.30) * (1.0 - smoothstep(0.75, 1.0, pastHead)), 1.0, headOn);
 
                     // High-frequency steel oxidation crackle / scintillation
                     float scintAmt = clamp(uFlashCore.w, 0.0, 1.5);

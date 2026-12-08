@@ -2,6 +2,12 @@
 
 All notable changes to TimeLight Sword Sparks Shaders. The player manual is [README.txt](README.txt).
 
+## 1.0.2 (2026-12-07)
+
+- **Eikonal terrain SDF slope ricochets (`SparkSimulation.cs`):** Ground bounces now evaluate the first-order eikonal signed distance and exact unit outward terrain gradient normal (central finite differences only inside the coarse tubular contact zone, zero extra cost in mid-air). Sparks flying horizontally or at shallow angles into Kenshi dunes, rocky slopes, and hillsides now deflect naturally off the real slope normal via closest-point pushout and tangent-plane projection (`P_T = I - n n^T`) instead of flat vertical bounce.
+- **Analytical tapered-capsule tubular-boundary SDF (`SparkShaders.cs`):** Upgraded ballistic spark streaks to exact 2D segment closest-point distance with a smoothly tapered tubular radius, giving an isotropic rounded molten pinhead and clean razor tail taper with zero end-cap pinching.
+- **Expanded test & perf verification (`checks/Program.cs`):** Added SDF slope-normal, tangent-projector, horizontal-hillside bounce, and noise-floored log-gap frame-time stability checks.
+
 ## 1.0.1 (2026-12-04)
 
 - **No Animal / Bonedog Sparks (`NoAnimalSparks`, ON by default):** Organic animals (Bonedogs, Beak Things, Bulls, Garru, Goats, Crabs, Skin Spiders, River Raptors, etc.) no longer cause sparks when biting/attacking a blocking fighter or getting struck, while leaving block sound effects completely untouched. Mechanical creatures (Iron Spiders, Security Spiders, Cleanser Units) and Skeletons still spark as metal. Toggleable in **Settings > Mods > TimeLight Sword Sparks Shaders**, the live WebGUI (**Combat & Crowd Limits** tab), or DevConsole (`sparks set noanimal on|off`).
