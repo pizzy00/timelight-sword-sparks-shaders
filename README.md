@@ -2,7 +2,7 @@
 
 Replaces Kenshi's blocky 5x5 vanilla `kenshi_sparks` sprites with infinite-resolution analytical Vulkan HDR shader sword-clash sparks, natural forged-steel and electric clash flashes, carbon-steel mid-air micro-forks, true terrain ground ricochets, real-time 3D dynamic point lights, and an optional live WebGUI tuning deck for **MeitouClient**.
 
-- **Needs:** [MeitouClient](https://github.com/VlcekM/MeitouClient) 0.24.x, 0.25.x, or 0.26.x (`>=0.24.0 <0.27.0`). Does not run on stock Kenshi or RE_Kenshi.
+- **Needs:** [MeitouClient](https://github.com/VlcekM/MeitouClient) 0.28.x through 0.43.x (tested on official stable 0.43.3, `>=0.28.0 <0.44.0`). Does not run on stock Kenshi or RE_Kenshi.
 - **Install, presets, settings, WebGUI, console commands:** [README.txt](README.txt) · **Changes:** [CHANGELOG.md](CHANGELOG.md)
 - **Building from source:** [BUILDING.txt](BUILDING.txt)
 - **License:** GPL-3.0-or-later ([LICENSE](LICENSE)). Uses Harmony (MIT), shipped with MeitouClient.
@@ -28,11 +28,11 @@ Replaces Kenshi's blocky 5x5 vanilla `kenshi_sparks` sprites with infinite-resol
 
 ## Quick Install
 
-1. Download **TimeLightSwordSparksShaders-1.0.0.zip** from [Releases](../../releases).
+1. Download **TimeLightSwordSparksShaders-1.5.3.zip** (or the latest release) from [Releases](../../releases), or subscribe on [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3853244936).
 2. Extract the `TimeLightSwordSparksShaders` folder into your Kenshi `mods` folder.
 3. Enable `TimeLightSwordSparksShaders` in the MeitouClient launcher.
 4. Optional live WebGUI: run `python webgui/sparks_webgui.py` inside the mod folder and open `http://127.0.0.1:9201/` while the game is running.
 
-Built by the Kenshi Live Show team. Feedback and feature requests: open an issue on GitHub.
+Built by the Kenshi Live Show team (beta / work in progress, AI-assisted coding and tooling). Bug reports and feedback: [MeitouClient Modding Discord](https://discord.gg/uz6HxCxSWx) or open an issue on GitHub.
 
 Kenshi Live Show: a brutal Kenshi crew with dark anime vibes, live 24/7 on [Twitch](https://twitch.tv/beepistoostrong) · [YouTube](https://www.youtube.com/@BeepIsTooStrong) · [Kick](https://kick.com/beepistoostrong) · [Rumble](https://rumble.com/user/BeepIsTooStrong) | @BeepIsTooStrong
